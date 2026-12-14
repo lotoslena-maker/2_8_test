@@ -1,14 +1,14 @@
 const SETTINGS = {
   spreadsheet: 'QUIZ_SPREADSHEET_ID',
-  bank: 'Запитання 2.8',
-  results: 'Результати 2.8',
+  bank: 'Запитання 2.1',
+  results: 'Результати 2.1',
   letters: ['A', 'B', 'C'],
   bankHeaders: ['Код', 'Заняття', 'Запитання', 'Варіант A', 'Варіант B', 'Варіант C', 'Правильний варіант']
 };
 
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('index')
-    .setTitle('Бази даних · Контроль знань')
+    .setTitle('Основи баз даних · Лекція 2.1')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
@@ -40,7 +40,7 @@ function setupQuiz_() {
   const values = bankRows_(quiz);
   const existing = rows.getDisplayValues();
   if (existing.some(row => row.some(Boolean)) && JSON.stringify(existing) !== JSON.stringify(values)) {
-    throw new Error('Перевірте наявні запитання на вкладці «Запитання 2.8».');
+    throw new Error('Перевірте наявні запитання на вкладці «Запитання 2.1».');
   }
   rows.setNumberFormat('@').setValues(values).setWrap(true).setVerticalAlignment('top');
   bank.setColumnWidths(3, 4, 280);
@@ -61,7 +61,7 @@ function setupQuiz_() {
 
 function saveAttempt(payload) {
   const quiz = quizData_();
-  if (!payload || !/^[0-9a-f]{32}$/.test(payload.id) ||
+  if (!payload || typeof payload.id !== 'string' || !/^[0-9a-f]{32}$/.test(payload.id) ||
       !Array.isArray(payload.answers) || payload.answers.length !== quiz.length ||
       !payload.answers.every(answer => SETTINGS.letters.includes(answer))) {
     throw new Error('Некоректні дані спроби.');
@@ -82,9 +82,10 @@ function saveAttempt(payload) {
     const results = spreadsheet.getSheetByName(SETTINGS.results);
     const lastRow = results.getLastRow();
     const idColumn = 1 + identity.length + quiz.length + 2;
-    if (lastRow > 1 && results.getRange(2, idColumn, lastRow - 1, 1)
-      .createTextFinder(payload.id).matchEntireCell(true).findNext()) {
-      return { ok: true };
+    if (lastRow > 1) {
+      const previous = results.getRange(2, idColumn, lastRow - 1, 1)
+        .createTextFinder(payload.id).matchEntireCell(true).findNext();
+      if (previous) return { ok: true, score: previous.offset(0, -1).getValue() };
     }
 
     const bank = spreadsheet.getSheetByName(SETTINGS.bank);
@@ -107,9 +108,9 @@ function saveAttempt(payload) {
     results.getRange(nextRow, 2, 1, identity.length + quiz.length).setNumberFormat('@');
     results.getRange(nextRow, idColumn).setNumberFormat('@');
     results.getRange(nextRow, 1).setNumberFormat('dd.mm.yyyy hh:mm:ss');
-    results.getRange(nextRow, 1, 1, row.length).setValues([row]);
+    results.getRange(nextRow, 1, 1, row.length).setValues([row]).setWrap(true);
     SpreadsheetApp.flush();
-    return { ok: true };
+    return { ok: true, score };
   } finally {
     lock.releaseLock();
   }
