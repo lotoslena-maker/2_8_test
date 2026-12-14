@@ -3,232 +3,405 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Контроль знань з баз даних і п’ять практичних завдань із PostgreSQL.">
-  <title>Бази даних · Контроль знань</title>
+  <meta name="description" content="П’ять запитань для самоперевірки за матеріалами лекції 2.1 про основи баз даних.">
+  <title>Основи баз даних · Лекція 2.1</title>
   <style>
     :root {
       color-scheme: light;
-      --ink: #172c28;
-      --muted: #4e655e;
-      --paper: #f6f7f1;
-      --white: #fff;
-      --line: #dbe4d9;
-      --accent: #116253;
-      --accent-hover: #0a4d41;
-      --soft: #e9f3e9;
-      --error: #922d25;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font: 16px/1.5 "Segoe UI", system-ui, sans-serif;
+      color: #102744;
+      background: #f1f5fb;
+      --blue: #155bcf;
+      --line: #d5e0ed;
+      --muted: #526782;
     }
-
     *, *::before, *::after { box-sizing: border-box; }
     [hidden] { display: none !important; }
-    html { scroll-padding-top: 1.25rem; }
-    body { margin: 0; background: var(--paper); color: var(--ink); line-height: 1.55; }
-    a { color: var(--accent); text-underline-offset: .2em; }
+    html { scroll-padding: 1.5rem; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      padding: clamp(1.25rem, 5vw, 4rem) 1.5rem;
+      background: radial-gradient(ellipse at top left, #deebfc, transparent 66%);
+    }
+    h1, h2, p, fieldset { margin: 0; }
     button, input { font: inherit; }
-    :focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
-    .shell { width: min(100% - 3rem, 70rem); margin-inline: auto; }
-    .masthead { background: var(--white); border-bottom: 1px solid var(--line); }
-    .masthead .shell { display: flex; gap: 1.25rem; align-items: center; justify-content: space-between; min-height: 4rem; }
-    .course { display: flex; align-items: center; gap: .7rem; font-weight: 750; }
-    .course-mark { width: .8rem; height: .8rem; border: 2px solid var(--accent); border-radius: 3px; transform: rotate(45deg); }
-    .masthead a { font-size: .9rem; font-weight: 650; }
-    .hero { background: var(--soft); border-bottom: 1px solid var(--line); }
-    .hero .shell { padding-block: clamp(2rem, 5vw, 4rem) clamp(2rem, 5vw, 3.5rem); }
-    .eyebrow { margin: 0 0 .75rem; color: var(--accent-hover); font-size: .91rem; font-weight: 700; }
-    h1, h2, h3, p { overflow-wrap: anywhere; }
-    h1 { margin: 0; font-size: clamp(2.45rem, 5vw, 4.15rem); line-height: 1.08; letter-spacing: -.055em; }
-    .hero-copy { margin: 1rem 0 0; color: var(--muted); font-size: 1.06rem; }
-    .layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: clamp(1.25rem, 4vw, 3.5rem); align-items: start; padding-block: clamp(1.5rem, 4vw, 3rem) 4rem; }
-    .card { padding: clamp(1.1rem, 3.2vw, 2.1rem); border: 1px solid var(--line); border-radius: 1.25rem; background: var(--white); box-shadow: 0 6px 20px #1c3c2910; }
-    h2 { margin: 0; font-size: clamp(1.45rem, 3vw, 1.85rem); letter-spacing: -.035em; line-height: 1.18; }
-    .section-note { margin: .65rem 0 1.3rem; color: var(--muted); }
-    .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-    .field:first-child { grid-column: 1 / -1; }
-    .field label { display: block; margin-bottom: .35rem; font-size: .94rem; font-weight: 700; }
-    .field input { display: block; width: 100%; min-height: 3rem; padding: .6rem .72rem; color: var(--ink); border: 1px solid #a2b9ac; border-radius: .6rem; background: var(--white); }
-    .actions { display: flex; align-items: center; gap: .85rem; flex-wrap: wrap; margin-top: 1.35rem; }
-    .primary, .text-button { min-height: 2.85rem; padding: .6rem 1.05rem; border-radius: .65rem; font-weight: 700; cursor: pointer; }
-    .primary { color: var(--white); background: var(--accent); border: 1px solid var(--accent); }
-    .primary:hover { background: var(--accent-hover); }
-    .primary:disabled { opacity: .65; cursor: wait; }
-    .text-button { color: var(--accent); background: transparent; border: 1px solid var(--line); }
-    .practice { padding: .5rem 0; }
-    .practice-list { padding: 0; margin: 0; list-style: none; counter-reset: exercise; }
-    .practice-list li { position: relative; padding: .9rem 0 .9rem 2.75rem; border-top: 1px solid var(--line); counter-increment: exercise; }
-    .practice-list li::before { position: absolute; inset: .94rem auto auto 0; display: grid; place-items: center; width: 1.95rem; height: 1.95rem; background: var(--soft); color: var(--accent-hover); border-radius: .55rem; font-size: .85rem; font-weight: 750; content: counter(exercise); }
-    .practice-list h3 { margin: 0; font-size: 1rem; }
-    .practice-list p { margin: .22rem 0 0; color: var(--muted); font-size: .93rem; }
-    code { padding: .08em .23em; background: var(--soft); border-radius: .2rem; color: var(--ink); font-size: .93em; overflow-wrap: anywhere; }
-    .question { min-width: 0; margin: 1rem 0 0; padding: .7rem .85rem .85rem; border: 1px solid var(--line); border-radius: .8rem; }
-    .question legend { padding: 0 .3rem; font-weight: 720; }
-    .option { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .65rem; align-items: start; min-height: 2.7rem; margin-top: .35rem; padding: .52rem .65rem; border: 1px solid var(--line); border-radius: .55rem; cursor: pointer; }
-    .option:has(input:checked) { border-color: var(--accent); background: var(--soft); }
-    .option input { accent-color: var(--accent); width: 1.1rem; height: 1.1rem; margin: .19rem 0 0; }
-    .option span { overflow-wrap: anywhere; }
-    .status { margin: .9rem 0 0; color: var(--error); }
-    .status:empty { margin: 0; }
-    .identity { margin: .75rem 0; color: var(--muted); }
-    .progress { display: flex; gap: .65rem; flex-wrap: wrap; align-items: center; margin-bottom: 1.15rem; color: var(--muted); font-size: .9rem; }
-    progress { width: min(10rem, 100%); height: .7rem; accent-color: var(--accent); }
-
-    @media (max-width: 49rem) { .layout { grid-template-columns: 1fr; } }
-    @media (max-width: 30rem) { .shell { width: calc(100% - 2rem); } .fields { grid-template-columns: 1fr; } }
+    :focus-visible { outline: 3px solid #348aff; outline-offset: 3px; }
+    h2:focus { outline: none; }
+    main {
+      width: min(100%, 61rem);
+      display: grid;
+      grid-template-columns: 46% minmax(0, 1fr);
+      border-radius: 1.6rem;
+      background: white;
+      box-shadow: 0 18px 62px #17366517, 0 2px 8px #1027440c;
+    }
+    .cover {
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: clamp(1.9rem, 4vw, 3.3rem);
+      color: white;
+      border-radius: 1.6rem 0 0 1.6rem;
+      background: radial-gradient(ellipse at 48% 76%, #10528a, transparent 58%),
+                  linear-gradient(140deg, #081f40, #0d3562 73%, #0c2a52);
+    }
+    .cover::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: radial-gradient(#a4d9ff55 1px, transparent 1.3px) 0 0 / 19px 19px;
+      mask-image: linear-gradient(175deg, transparent 23%, #000 95%);
+    }
+    .lecture {
+      display: flex;
+      gap: .75rem;
+      align-items: center;
+      font-size: .8rem;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: #a3deff;
+    }
+    .lecture::before { content: ""; width: 1.7rem; height: 3px; background: #ffdb57; }
+    h1 {
+      font-size: clamp(2.5rem, 4.6vw, 3.65rem);
+      font-weight: 720;
+      line-height: 1.03;
+      letter-spacing: -.045em;
+      margin: 1.35rem 0 1.05rem;
+    }
+    .intro { max-width: 19em; color: #dceaff; font-size: 1.06rem; }
+    .diagram {
+      position: relative;
+      width: min(100%, 320px);
+      margin: 1rem auto 0;
+      aspect-ratio: 1.66;
+      font-size: clamp(12px, 1.48vw, 16px);
+    }
+    .stack { position: absolute; inset: 12% 30% 16%; filter: drop-shadow(0 14px 12px #00153777); }
+    .layer {
+      position: absolute;
+      height: 48%;
+      width: 100%;
+      bottom: 0;
+      border-radius: 50% / 32%;
+      border: 1px solid #80e1ff;
+      box-shadow: inset 0 -3px 8px #1c8cde, 0 4px 0 #092d63, 0 6px 3px #1abaff;
+      background: linear-gradient(90deg,#165tt3,#52beff 17%,#317fe6 44%,#1648a4 83%,#1070be);
+    }
+    .layer::before {
+      content: "";
+      position: absolute;
+      inset: -1px -1px 38%;
+      background: linear-gradient(145deg,#cbf6ff,#63c8ff 54%,#499aff);
+      border: 2px solid #bfeeff;
+      border-radius: 50%;
+    }
+    .layer::after {
+      content: "";
+      position: absolute;
+      width: .42em;
+      height: .42em;
+      right: 20%;
+      bottom: 24%;
+      background: #ffe171;
+      border-radius: 50%;
+      box-shadow: -.68em .02em #c5faff;
+    }
+    .layer:nth-child(2) { bottom: 29%; }
+    .layer:nth-child(3) { bottom: 58%; }
+    .wire { position: absolute; width: 24%; height: 31%; border: 2px solid #6ac8ff; }
+    .wire.left { left: 7%; top: 33%; border-top: 0; border-right: 0; border-bottom-left-radius: 1em; }
+    .wire.right { right: 7%; bottom: 33%; border-bottom: 0; border-left: 0; border-top-right-radius: 1em; }
+    .mini {
+      position: absolute;
+      border-radius: .45em;
+      width: 22%;
+      height: 28%;
+      background: linear-gradient(140deg,#245584,#0a2b57);
+      border: 1.5px solid #84d9ff;
+      box-shadow: 0 5px 16px #051d4077;
+    }
+    .mini.table { top: 8%; left: 0; }
+    .mini.table::before {
+      content: "";
+      position: absolute;
+      inset: 18% 14%;
+      border: 1px solid #a2e8ff;
+      border-top: .42em solid #ffdb57;
+      background: repeating-linear-gradient(0deg, transparent 0 29%,#a2e8ff 30% 33%),
+                  linear-gradient(90deg,transparent 35%,#a2e8ff 35% 38%,transparent 38%);
+    }
+    .mini.bars {
+      bottom: 9%;
+      right: 0;
+      display: flex;
+      align-items: end;
+      justify-content: space-evenly;
+      padding: 2% 1%;
+    }
+    .bars i { width: 14%; height: 42%; background: #89e0ff; border-radius: 2px 2px 0 0; }
+    .bars i:nth-child(2) { height: 75%; }
+    .bars i:last-child { height: 96%; background: #ffdb57; }
+    .panel { padding: clamp(2rem, 5vw, 4rem); align-self: center; min-width: 0; }
+    h2 { font-size: 1.85rem; line-height: 1.2; letter-spacing: -.035em; }
+    .hint { color: var(--muted); margin-top: .55rem; }
+    .fields { display: grid; gap: 1.05rem; margin: 1.6rem 0 1.8rem; }
+    .field { display: grid; gap: .4rem; font-size: .94rem; font-weight: 650; }
+    .field input {
+      width: 100%;
+      min-width: 0;
+      font-size: 1rem;
+      font-weight: 400;
+      padding: .79rem .95rem;
+      background: #fbfcff;
+      color: #102744;
+      border: 1px solid #bdcce0;
+      border-radius: .64rem;
+    }
+    .field input::placeholder { color: #687c96; }
+    .field input:focus { background: #fff; border-color: var(--blue); }
+    button { font-weight: 650; border: 0; cursor: pointer; }
+    .primary {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      color: #fff;
+      background: var(--blue);
+      border-radius: .72rem;
+      min-height: 3.35rem;
+      padding: .75rem 1.2rem;
+      box-shadow: 0 4px 10px #155bcf28;
+    }
+    .primary:hover { background: #104aa9; }
+    .primary:disabled { cursor: wait; opacity: .65; }
+    .arrow { font-size: 1.45rem; line-height: 1; font-weight: 400; }
+    .link { color: var(--blue); padding: .4rem 0; background: none; text-decoration: underline; text-underline-offset: .2em; }
+    .testing { display: block; max-width: 49rem; }
+    .testing .cover { border-radius: 1.6rem 1.6rem 0 0; padding: 1.7rem 2.4rem; }
+    .testing .diagram, .testing .intro { display: none; }
+    .testing h1 { margin: .55rem 0 0; font-size: 2rem; }
+    .testing .panel { padding: 2rem 2.4rem 2.5rem; }
+    .summary, .progress { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem 1rem; }
+    .summary { margin-bottom: 1rem; overflow-wrap: anywhere; }
+    .progress { margin-top: .6rem; font-size: .93rem; color: var(--muted); }
+    progress { width: 100%; height: .45rem; accent-color: var(--blue); border: none; border-radius: 1rem; overflow: hidden; }
+    progress::-webkit-progress-bar { background: #e1eafa; }
+    progress::-webkit-progress-value { background: var(--blue); }
+    .question { padding: 0; min-width: 0; border: none; margin-top: 2.2rem; }
+    legend { display: flex; align-items: baseline; padding: 0; width: 100%; font-size: 1.14rem; font-weight: 680; line-height: 1.4; }
+    .number { color: var(--blue); margin-right: .5rem; font-variant-numeric: tabular-nums; }
+    .option {
+      display: flex;
+      gap: .85rem;
+      align-items: center;
+      padding: .85rem 1rem;
+      margin-top: .65rem;
+      border: 1px solid var(--line);
+      border-radius: .7rem;
+      cursor: pointer;
+    }
+    .option:hover { background: #f7faff; border-color: #aac3e8; }
+    .option:has(input:checked) { background: #edf5ff; border-color: var(--blue); }
+    .option input { margin: 0; flex: none; accent-color: var(--blue); width: 1.15rem; height: 1.15rem; }
+    table { width: 100%; margin: 1rem 0; font-size: .91rem; border-collapse: collapse; }
+    td, th { padding: .4rem .65rem; text-align: left; border: 1px solid var(--line); }
+    th { background: #eef4fb; }
+    .error { color: #a32828; margin-top: 1rem; }
+    .error:empty { margin: 0; }
+    #submit-quiz, #new-attempt { margin-top: 1.8rem; }
+    #score { margin: 1.1rem 0; font-size: 2.6rem; font-weight: 720; color: var(--blue); }
+    @media (max-width: 45rem) {
+      body { padding: 1rem; place-items: start center; }
+      main { display: block; max-width: 33rem; }
+      .cover, .testing .cover { padding: 1.65rem; border-radius: 1.6rem 1.6rem 0 0; }
+      .diagram { display: none; }
+      h1 { font-size: 2.2rem; margin: .85rem 0; }
+      .intro { font-size: 1rem; }
+      .panel, .testing .panel { padding: 1.6rem; }
+      .fields { margin: 1.2rem 0 1.4rem; gap: .8rem; }
+      h2 { font-size: 1.5rem; }
+      td, th { padding: .4rem; font-size: .85rem; }
+      .question { margin-top: 1.75rem; }
+      legend { font-size: 1.05rem; }
+      .option { padding: .7rem; gap: .6rem; }
+    }
+    @media (max-width: 24rem) {
+      body { padding: .55rem; }
+      .cover, .panel, .testing .cover, .testing .panel { padding: 1.15rem; }
+    }
   </style>
 </head>
 <body>
-  <header class="masthead">
-    <div class="shell">
-      <div class="course"><span class="course-mark" aria-hidden="true"></span>Бази даних</div>
-      <a href="#practice">Практичні завдання</a>
-    </div>
-  </header>
-  <section class="hero" aria-labelledby="page-title">
-    <div class="shell">
-      <p class="eyebrow">Тема 2 · Практичне заняття 8</p>
-      <h1 id="page-title">Контроль знань</h1>
-      <p class="hero-copy">Дайте відповідь на п’ять запитань. У кожному оберіть один варіант.</p>
-    </div>
-  </section>
-  <main class="shell layout">
-    <section class="card" aria-label="Тест із баз даних">
-      <form id="identity-form" method="post">
-        <h2 id="identity-title" tabindex="-1">Дані слухача</h2>
-        <p class="section-note">Спочатку введіть номер групи, прізвище та ім’я.</p>
+  <main id="page">
+    <header class="cover">
+      <div>
+        <p class="lecture">Лекція 2.1</p>
+        <h1>Основи баз даних</h1>
+        <p class="intro">П’ять запитань за матеріалами лекції. У кожному оберіть одну правильну відповідь.</p>
+      </div>
+      <div class="diagram" aria-hidden="true">
+        <div class="wire left"></div><div class="wire right"></div>
+        <div class="mini table"></div>
+        <div class="stack"><div class="layer"></div><div class="layer"></div><div class="layer"></div></div>
+        <div class="mini bars"><i></i><i></i><i></i></div>
+      </div>
+    </header>
+    <div class="panel">
+      <form id="identity-form" method="post" autocomplete="off">
+        <h2>Дані слухача</h2>
+        <p class="hint">Заповніть усі три поля, щоб розпочати тест.</p>
         <div class="fields">
-          <div class="field">
-            <label for="group">Номер групи</label>
-            <input id="group" name="group" maxlength="40" required>
-          </div>
-          <div class="field">
-            <label for="surname">Прізвище</label>
-            <input id="surname" name="surname" autocomplete="family-name" maxlength="100" required>
-          </div>
-          <div class="field">
-            <label for="given-name">Ім’я</label>
-            <input id="given-name" name="givenName" autocomplete="given-name" maxlength="100" required>
-          </div>
+          <label class="field">Номер групи
+            <input id="group" name="group" placeholder="Наприклад, 204" maxlength="40" required>
+          </label>
+          <label class="field">Прізвище
+            <input name="surname" placeholder="Ваше прізвище" maxlength="100" required>
+          </label>
+          <label class="field">Ім’я
+            <input name="givenName" placeholder="Ваше ім’я" maxlength="100" required>
+          </label>
         </div>
-        <div class="actions"><button class="primary" type="submit">Перейти до запитань</button></div>
+        <button class="primary" type="submit">Почати тест <span class="arrow" aria-hidden="true">→</span></button>
       </form>
 
       <form id="quiz-form" method="post" hidden>
-        <h2 id="quiz-title" tabindex="-1">Запитання тесту</h2>
-        <p id="identity-summary" class="identity"></p>
+        <div class="summary">
+          <strong id="identity-summary"></strong>
+          <button class="link" id="edit-identity" type="button">Змінити дані</button>
+        </div>
+        <h2 id="quiz-title" tabindex="-1">Контроль знань</h2>
         <div class="progress">
-          <progress id="progress" max="5" value="0" aria-label="Заповнення тесту"></progress>
+          <span>Оберіть одну відповідь у кожному запитанні.</span>
           <output id="progress-text" aria-live="polite">Заповнено 0 із 5</output>
+          <progress id="progress" value="0" max="5" aria-label="Кількість відповідей"></progress>
         </div>
         <div id="questions"></div>
-        <p id="submit-error" class="status" role="alert"></p>
-        <div class="actions">
-          <button id="submit-quiz" class="primary" type="submit">Надіслати відповіді</button>
-          <button id="edit-identity" class="text-button" type="button">Змінити дані</button>
-        </div>
+        <p class="error" id="submit-error" role="alert"></p>
+        <button id="submit-quiz" class="primary" type="submit">Надіслати відповіді</button>
+        <p class="hint" id="mode-note" hidden></p>
       </form>
-
-      <section id="result" hidden aria-labelledby="result-title">
-        <h2 id="result-title" tabindex="-1">Відповіді надіслано</h2>
-        <p id="result-copy" class="section-note"></p>
-        <button id="new-attempt" class="text-button" type="button">Почати нове проходження</button>
+      <section id="result" hidden>
+        <h2 id="result-title" tabindex="-1">Результат тесту</h2>
+        <p id="score"></p>
+        <p class="hint" id="result-copy"></p>
+        <button id="new-attempt" type="button" class="primary">Почати нову спробу</button>
       </section>
-      <noscript><p class="status">Щоб пройти тест, увімкніть JavaScript у браузері.</p></noscript>
-    </section>
-
-    <section id="practice" class="practice" aria-labelledby="practice-title">
-      <h2 id="practice-title">Практичні завдання</h2>
-      <p class="section-note">Напишіть п’ять запитів <code>SELECT</code> до схеми <code>oiaz</code> у PostgreSQL.</p>
-      <ol class="practice-list" role="list">
-        <li>
-          <h3>Виберіть потрібні стовпці</h3>
-          <p>Виведіть <code>unit_code</code> і <code>unit_name</code> з таблиці <code>oiaz.unit</code> за зростанням коду.</p>
-        </li>
-        <li>
-          <h3>Відфільтруйте записи</h3>
-          <p>З таблиці <code>oiaz.report</code> виведіть <code>report_id</code>, <code>report_date</code> і <code>severity</code> для рівнів 4 і 5.</p>
-        </li>
-        <li>
-          <h3>Знайдіть п’ять найновіших записів</h3>
-          <p>Виведіть <code>report_id</code> і <code>report_dt</code>. Відсортуйте за часом від найновішого й обмежте результат п’ятьма рядками.</p>
-        </li>
-        <li>
-          <h3>Порахуйте записи за типом</h3>
-          <p>Для кожного <code>report_type</code> виведіть кількість рядків у <code>oiaz.report</code>. Використайте <code>COUNT(*)</code> і <code>GROUP BY</code>.</p>
-        </li>
-        <li>
-          <h3>Поєднайте дві таблиці</h3>
-          <p>Виведіть <code>report_id</code>, <code>report_date</code> і <code>unit_name</code>. Поєднайте <code>oiaz.report</code> і <code>oiaz.unit</code> за полем <code>unit_id</code> та обмежте результат десятьма рядками.</p>
-        </li>
-      </ol>
-    </section>
+      <noscript>Щоб пройти тест, увімкніть JavaScript у браузері.</noscript>
+    </div>
   </main>
 
+  <template id="example">
+    <table aria-label="Приклад таблиці «Документи»">
+      <thead><tr><th scope="col">ID</th><th scope="col">Назва</th><th scope="col">Дата</th></tr></thead>
+      <tbody>
+        <tr><td>1045</td><td>Наказ № 12</td><td>15.01.2025</td></tr>
+        <tr><td>1046</td><td>Звіт за квартал</td><td>22.01.2025</td></tr>
+        <tr><td>1047</td><td>Інструкція</td><td>25.01.2025</td></tr>
+      </tbody>
+    </table>
+  </template>
   <script id="quiz-data" type="application/json">
     [
       {
         "id": "q1",
-        "lesson": "2.6",
-        "prompt": "Яка частина запиту `SELECT` відбирає окремі рядки за умовою?",
-        "options": ["`ORDER BY`", "`WHERE`", "`GROUP BY`"]
+        "lesson": "2.1",
+        "prompt": "Що таке база даних?",
+        "options": [
+          "Схема, яка показує зв’язки між таблицями.",
+          "Упорядкована сукупність взаємопов’язаних даних.",
+          "Звіт із висновками за результатами аналізу даних."
+        ]
       },
       {
         "id": "q2",
-        "lesson": "2.6",
-        "prompt": "У якому вигляді MongoDB зберігає записи в колекції?",
-        "options": ["У вигляді рядків реляційної таблиці", "У вигляді вершин і ребер графа", "У вигляді документів BSON"]
+        "lesson": "2.1",
+        "prompt": "Яке програмне забезпечення дає змогу створювати бази даних, оновлювати записи й керувати доступом користувачів?",
+        "options": [
+          "Система управління базами даних (СУБД).",
+          "Редактор діаграм для проєктування таблиць.",
+          "Система керування версіями файлів."
+        ]
       },
       {
         "id": "q3",
-        "lesson": "2.7",
-        "prompt": "Яка умова `JOIN` поєднає запис `r` із `oiaz.report` з відповідним рядком `u` з `oiaz.unit`?",
-        "options": ["`ON r.unit_id = u.unit_id`", "`ON r.report_id = u.unit_id`", "`ON r.unit_id = u.unit_code`"]
+        "lesson": "2.1",
+        "prompt": "Що в таблиці «Документи» є одним записом?",
+        "options": [
+          "Стовпець із датами всіх документів.",
+          "Окрема клітинка з назвою «Інструкція».",
+          "Увесь рядок із даними про документ з ID 1047."
+        ]
       },
       {
         "id": "q4",
-        "lesson": "2.8",
-        "prompt": "Яка умова відбере з `oiaz.report` лише записи з рівнем `severity` 4 або 5?",
-        "options": ["`WHERE severity > 4`", "`WHERE severity >= 4`", "`WHERE severity <= 4`"]
+        "lesson": "2.1",
+        "prompt": "У реєстрі можуть бути документи з однаковими назвами й датами. Яке поле підійде для первинного ключа?",
+        "options": [
+          "Дата створення документа.",
+          "Унікальний номер, який отримує кожен документ.",
+          "Назва документа."
+        ]
       },
       {
         "id": "q5",
-        "lesson": "2.8",
-        "prompt": "Який вираз додасть підрахунок рядків до `SELECT report_type, … FROM oiaz.report GROUP BY report_type`?",
-        "options": ["`SUM(severity)`", "`AVG(severity)`", "`COUNT(*)`"]
+        "lesson": "2.1",
+        "prompt": "Після збою частину записів втрачено. Що варто було зробити заздалегідь, щоб мати змогу відновити дані?",
+        "options": [
+          "Регулярно створювати резервні копії та перевіряти відновлення з них.",
+          "Зберегти діаграму зв’язків між таблицями.",
+          "Створити індекси для швидкого пошуку записів."
+        ]
       }
     ]
   </script>
   <script>
-    const quiz = JSON.parse(document.getElementById('quiz-data').textContent);
+    const byId = id => document.getElementById(id);
+    const quiz = JSON.parse(byId('quiz-data').textContent);
     const letters = ['A', 'B', 'C'];
-    const identityForm = document.getElementById('identity-form');
-    const quizForm = document.getElementById('quiz-form');
-    const questions = document.getElementById('questions');
-    const submit = document.getElementById('submit-quiz');
-    const editIdentity = document.getElementById('edit-identity');
-    const submitError = document.getElementById('submit-error');
-    const result = document.getElementById('result');
-    const endpoint = ''; // Optional Apps Script /exec URL for the copy hosted in the repository.
+    const identityForm = byId('identity-form');
+    const quizForm = byId('quiz-form');
+    const questions = byId('questions');
+    const submit = byId('submit-quiz');
+    const editIdentity = byId('edit-identity');
+    const submitError = byId('submit-error');
+    const result = byId('result');
+    const endpoint = '';
+    const offlineKey = null;
+    const script = globalThis.google?.script?.run;
+    const offline = !script && !endpoint;
     let identity;
     let attempt;
 
-    function styledText(target, value) {
-      value.split('`').forEach((part, index) => {
-        if (index % 2 === 0) {
-          target.append(part);
-          return;
-        }
-        const code = document.createElement('code');
-        code.textContent = part;
-        target.append(code);
-      });
+    if (offline) {
+      submit.textContent = offlineKey ? 'Перевірити відповіді' : 'Завершити перегляд';
+      byId('mode-note').hidden = false;
+      byId('mode-note').textContent = offlineKey
+        ? 'Самоперевірка. Результат побачите лише ви.'
+        : 'Попередній перегляд. Надсилання викладачу ще не підключено.';
     }
 
     for (const [index, question] of quiz.entries()) {
       const field = document.createElement('fieldset');
       field.className = 'question';
       const legend = document.createElement('legend');
-      styledText(legend, `${index + 1}. ${question.prompt}`);
+      const number = document.createElement('span');
+      number.className = 'number';
+      number.textContent = (index + 1) + '.';
+      legend.append(number, question.prompt);
       field.append(legend);
+      if (question.id === 'q3') field.append(byId('example').content.cloneNode(true));
 
       for (const [optionIndex, option] of question.options.entries()) {
         const label = document.createElement('label');
@@ -238,9 +411,7 @@
         radio.name = question.id;
         radio.value = letters[optionIndex];
         radio.required = true;
-        const caption = document.createElement('span');
-        styledText(caption, option);
-        label.append(radio, caption);
+        label.append(radio, option);
         field.append(label);
       }
       questions.append(field);
@@ -248,8 +419,15 @@
 
     function updateProgress() {
       const answered = quizForm.querySelectorAll('input:checked').length;
-      document.getElementById('progress').value = answered;
-      document.getElementById('progress-text').textContent = `Заповнено ${answered} із ${quiz.length}`;
+      byId('progress').value = answered;
+      byId('progress-text').textContent = 'Заповнено ' + answered + ' із ' + quiz.length;
+    }
+
+    function show(section, focus) {
+      for (const item of [identityForm, quizForm, result]) item.hidden = item !== section;
+      byId('page').classList.toggle('testing', section === quizForm);
+      byId(focus).focus({ preventScroll: true });
+      window.scrollTo(0, 0);
     }
 
     identityForm.addEventListener('input', event => event.target.setCustomValidity(''));
@@ -265,24 +443,15 @@
         }
         identity[input.name] = value;
       }
-      document.getElementById('identity-summary').textContent = `Група ${identity.group} · ${identity.surname} ${identity.givenName}`;
-      identityForm.hidden = true;
-      quizForm.hidden = false;
-      document.getElementById('quiz-title').focus();
+      byId('identity-summary').textContent = 'Група ' + identity.group + ' · ' + identity.surname + ' ' + identity.givenName;
+      show(quizForm, 'quiz-title');
     });
 
     editIdentity.addEventListener('click', () => {
       submitError.textContent = '';
-      quizForm.hidden = true;
-      identityForm.hidden = false;
-      document.getElementById('group').focus();
+      show(identityForm, 'group');
     });
-
     quizForm.addEventListener('change', updateProgress);
-
-    const script = globalThis.google?.script?.run;
-    const isPreview = !script && !endpoint;
-    if (isPreview) submit.textContent = 'Завершити перегляд';
 
     function send(payload) {
       if (script) {
@@ -290,69 +459,65 @@
           script.withSuccessHandler(resolve).withFailureHandler(reject).saveAttempt(payload);
         });
       }
-      if (endpoint) {
-        return fetch(endpoint, {
-          method: 'POST',
-          body: JSON.stringify(payload),
-          signal: AbortSignal.timeout(25000)
-        })
-          .then(response => response.json());
-      }
-      return Promise.resolve({ ok: true });
+      return fetch(endpoint, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(25000)
+      }).then(response => response.json());
     }
-
-    quizForm.addEventListener('submit', async event => {
-      event.preventDefault();
-      const fields = new FormData(quizForm);
-      const answers = quiz.map(question => fields.get(question.id));
-      const values = { ...identity, answers };
-      const snapshot = JSON.stringify(values);
-      if (!attempt || attempt.snapshot !== snapshot) {
-        attempt = { snapshot, id: attemptId() };
-      }
-
-      submitError.textContent = '';
-      const buttonLabel = submit.textContent;
-      submit.textContent = 'Обробляємо…';
-      submit.disabled = true;
-      editIdentity.disabled = true;
-      for (const field of questions.children) field.disabled = true;
-      try {
-        const response = await send({ ...values, id: attempt.id });
-        if (!response?.ok) throw new Error('Запис не підтверджено');
-
-        document.getElementById('result-title').textContent = isPreview ? 'Перегляд завершено' : 'Відповіді надіслано';
-        document.getElementById('result-copy').textContent = isPreview
-          ? 'Це локальний перегляд. Відповіді в Google Sheets не записано.'
-          : 'Викладач отримає ваші відповіді в Google Sheets.';
-        quizForm.hidden = true;
-        identityForm.reset();
-        quizForm.reset();
-        updateProgress();
-        identity = null;
-        attempt = null;
-        result.hidden = false;
-        document.getElementById('result-title').focus();
-      } catch {
-        submitError.textContent = 'Не вдалося підтвердити запис. Спробуйте надіслати відповіді ще раз.';
-      } finally {
-        submit.textContent = buttonLabel;
-        submit.disabled = false;
-        editIdentity.disabled = false;
-        for (const field of questions.children) field.disabled = false;
-      }
-    });
 
     function attemptId() {
       const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
       return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
     }
 
-    document.getElementById('new-attempt').addEventListener('click', () => {
-      result.hidden = true;
-      identityForm.hidden = false;
-      document.getElementById('group').focus();
+    function showResult(score, message) {
+      byId('result-title').textContent = offline && !offlineKey ? 'Перегляд завершено' : 'Результат тесту';
+      byId('score').textContent = Number.isInteger(score) ? score + ' із ' + quiz.length : '';
+      byId('result-copy').textContent = message;
+      identityForm.reset();
+      quizForm.reset();
+      byId('identity-summary').textContent = '';
+      identity = null;
+      attempt = null;
+      updateProgress();
+      show(result, 'result-title');
+    }
+
+    quizForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (submit.disabled) return;
+      const fields = new FormData(quizForm);
+      const answers = quiz.map(question => fields.get(question.id));
+      if (offline) {
+        const score = offlineKey && answers.filter((answer, index) => answer === offlineKey[index]).length;
+        showResult(score, byId('mode-note').textContent);
+        return;
+      }
+
+      const values = { ...identity, answers };
+      const snapshot = JSON.stringify(values);
+      if (attempt?.snapshot !== snapshot) attempt = { snapshot, id: attemptId() };
+      submitError.textContent = '';
+      submit.textContent = 'Надсилаємо…';
+      submit.disabled = true;
+      editIdentity.disabled = true;
+      for (const field of questions.children) field.disabled = true;
+      try {
+        const response = await send({ ...values, id: attempt.id });
+        if (!response?.ok) throw new Error('Запис не підтверджено');
+        showResult(response.score, 'Відповіді збережено в таблиці викладача.');
+      } catch {
+        submitError.textContent = 'Не вдалося підтвердити запис. Спробуйте надіслати відповіді ще раз.';
+      } finally {
+        submit.textContent = 'Надіслати відповіді';
+        submit.disabled = false;
+        editIdentity.disabled = false;
+        for (const field of questions.children) field.disabled = false;
+      }
     });
+
+    byId('new-attempt').addEventListener('click', () => show(identityForm, 'group'));
   </script>
 </body>
 </html>
